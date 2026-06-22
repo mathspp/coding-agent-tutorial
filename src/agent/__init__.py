@@ -74,6 +74,123 @@ TOOLS.append(
 )
 
 
+def write(filepath, content):
+    from pathlib import Path
+
+    f = Path(filepath)
+    try:
+        f.write_text(content)
+        return False, f"Successfully wrote to {filepath}"
+    except Exception as e:
+        return True, f"write({filepath}) failed: {str(e)}"
+
+
+TOOLS.append(
+    {
+        "name": "write",
+        "description": "Writes the string content to the file filepath.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "filepath": {
+                    "type": "string",
+                    "description": "The relative or absolute path of the file to write.",
+                },
+                "content": {
+                    "type": "string",
+                    "description": "The string content to write to the file.",
+                },
+            },
+            "required": ["filepath", "content"],
+        },
+    }
+)
+
+
+def replace(filepath, old, new):
+    from pathlib import Path
+
+    f = Path(filepath)
+    try:
+        content = f.read_text()
+        new_content = content.replace(old, new)
+        f.write_text(new_content)
+        return False, f"Successfully replaced occurrences in {filepath}"
+    except Exception as e:
+        return True, f"replace({filepath}) failed: {str(e)}"
+
+
+TOOLS.append(
+    {
+        "name": "replace",
+        "description": "Replaces occurrences of the string old with occurrences of the string new in the file filepath.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "filepath": {
+                    "type": "string",
+                    "description": "The relative or absolute path of the file to modify.",
+                },
+                "old": {
+                    "type": "string",
+                    "description": "The string to be replaced.",
+                },
+                "new": {
+                    "type": "string",
+                    "description": "The string to replace with.",
+                },
+            },
+            "required": ["filepath", "old", "new"],
+        },
+    }
+)
+
+
+def insert(filepath, line, content):
+    from pathlib import Path
+
+    f = Path(filepath)
+    try:
+        lines = f.read_text().splitlines(keepends=True)
+        # Insert at the specified line (1-indexed)
+        if line < 1 or line > len(lines) + 1:
+            return (
+                True,
+                f"insert({filepath}) failed: line number {line} out of range (1-{len(lines) + 1})",
+            )
+        lines.insert(line - 1, content if content.endswith("\n") else content + "\n")
+        f.write_text("".join(lines))
+        return False, f"Successfully inserted content at line {line} in {filepath}"
+    except Exception as e:
+        return True, f"insert({filepath}) failed: {str(e)}"
+
+
+TOOLS.append(
+    {
+        "name": "insert",
+        "description": "Inserts the string content at the line number line in the file filepath.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "filepath": {
+                    "type": "string",
+                    "description": "The relative or absolute path of the file to modify.",
+                },
+                "line": {
+                    "type": "integer",
+                    "description": "The line number where content should be inserted (1-indexed).",
+                },
+                "content": {
+                    "type": "string",
+                    "description": "The string content to insert.",
+                },
+            },
+            "required": ["filepath", "line", "content"],
+        },
+    }
+)
+
+
 def main():
     client = Anthropic()
 
@@ -114,6 +231,20 @@ def main():
                     is_error, result = read(block.input["filepath"])
                 elif block.name == "bash":
                     is_error, result = bash(block.input["command"])
+                elif block.name == "write":
+                    is_error, result = write(
+                        block.input["filepath"], block.input["content"]
+                    )
+                elif block.name == "replace":
+                    is_error, result = replace(
+                        block.input["filepath"], block.input["old"], block.input["new"]
+                    )
+                elif block.name == "insert":
+                    is_error, result = insert(
+                        block.input["filepath"],
+                        block.input["line"],
+                        block.input["content"],
+                    )
                 else:
                     is_error, result = True, f"Unknown tool {block.name}."
 
