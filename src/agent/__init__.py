@@ -1,23 +1,41 @@
 from anthropic import Anthropic
 import dotenv
 
-dotenv.load_dotenv()  # Load .env
+dotenv.load_dotenv()
 
-MODEL = "claude-haiku-4-5"  # Cheap, fast model for this tutorial
-MAX_TOKENS = 1024  # Controls costs during experimentation
+MODEL = "claude-haiku-4-5"
+MAX_TOKENS = 1024
 
 
-def main() -> None:
+def main():
     client = Anthropic()
 
-    response = client.messages.create(
-        messages=[
+    context = []
+    while True:
+        user_message = input(" >>> ").strip()
+
+        context.append(
             {
                 "role": "user",
-                "content": "Tell me a joke.",
+                "content": user_message,
             }
-        ],
-        model=MODEL,
-        max_tokens=MAX_TOKENS,
-    )
-    print(response.content)
+        )
+
+        response = client.messages.create(
+            messages=context,
+            model=MODEL,
+            max_tokens=MAX_TOKENS,
+        )
+
+        for block in response.content:
+            if block.type == "text":
+                print(block.text)
+                context.append(
+                    {
+                        "role": "assistant",
+                        "content": block.text,
+                    }
+                )
+            else:
+                print(block)
+                raise RuntimeError(f"Can't handle block of type {block.type}.")
