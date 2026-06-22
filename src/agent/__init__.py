@@ -37,6 +37,43 @@ TOOLS.append(
 )
 
 
+def bash(command):
+    import subprocess
+
+    print(f"About to run the command {command!r}.")
+    allow = input("Allow? y/n >>> ").strip().casefold()
+    if not allow.startswith("y"):
+        return True, f"Running the command {command!r} was not authorised."
+
+    try:
+        result = subprocess.run(
+            command, shell=True, capture_output=True, text=True, timeout=30
+        )
+        return False, result.stdout if result.returncode == 0 else result.stderr
+    except subprocess.TimeoutExpired:
+        return True, f"bash({command}) timed out after 30 seconds"
+    except Exception as e:
+        return True, f"bash({command}) failed: {str(e)}"
+
+
+TOOLS.append(
+    {
+        "name": "bash",
+        "description": "Runs a bash command and returns the output.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "command": {
+                    "type": "string",
+                    "description": "The bash command to execute.",
+                }
+            },
+            "required": ["command"],
+        },
+    }
+)
+
+
 def main():
     client = Anthropic()
 
@@ -75,6 +112,8 @@ def main():
                 print(f"Using tool {block.name} with input = {block.input}.")
                 if block.name == "read":
                     is_error, result = read(block.input["filepath"])
+                elif block.name == "bash":
+                    is_error, result = bash(block.input["command"])
                 else:
                     is_error, result = True, f"Unknown tool {block.name}."
 
