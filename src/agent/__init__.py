@@ -14,6 +14,15 @@ def main():
     while True:
         user_message = input(" >>> ").strip()
 
+        if user_message.startswith("/"):
+            if user_message.startswith(("/quit", "/exit")):
+                break
+            elif user_message.startswith("/help"):
+                print("Available commands: /exit, /help, /quit")
+            else:
+                print(f"Unknown command {user_message!r}. Maybe use '/help'?")
+            continue
+
         context.append(
             {
                 "role": "user",
