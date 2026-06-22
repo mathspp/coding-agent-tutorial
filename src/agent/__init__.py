@@ -64,9 +64,33 @@ def main():
             tools=TOOLS,
         )
 
+        content_dictionaries = []
+        tool_results = []
         for block in response.content:
-            print(block)
+            content_dictionaries.append(block.to_dict())
             if block.type == "text":
-                context.append({"role": "assistant", "content": block.text})
+                print(block.text)
+
+            elif block.type == "tool_use":
+                print(f"Using tool {block.name} with input = {block.input}.")
+                if block.name == "read":
+                    result = read(block.input["filepath"])
+                else:
+                    result = f"Unknown tool {block.name}."
+
+                tool_results.append(
+                    {
+                        "type": "tool_result",
+                        "tool_use_id": block.id,
+                        "content": result,
+                    }
+                )
+
             else:
+                print(block)
                 raise RuntimeError(f"Can't handle block of type {block.type}.")
+
+        context.append({"role": "assistant", "content": content_dictionaries})
+        if tool_results:
+            context.append({"role": "user", "content": tool_results})
+        need_user_input = not tool_results
