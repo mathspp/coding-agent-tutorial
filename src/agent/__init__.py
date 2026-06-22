@@ -14,9 +14,9 @@ def read(filepath):
 
     f = Path(filepath)
     try:
-        return f.read_text()
+        return False, f.read_text()
     except Exception as e:
-        return f"Couldn't read the file because of this error: {e}"
+        return True, f"read({filepath}) failed: str(e)"
 
 
 TOOLS.append(
@@ -74,15 +74,16 @@ def main():
             elif block.type == "tool_use":
                 print(f"Using tool {block.name} with input = {block.input}.")
                 if block.name == "read":
-                    result = read(block.input["filepath"])
+                    is_error, result = read(block.input["filepath"])
                 else:
-                    result = f"Unknown tool {block.name}."
+                    is_error, result = True, f"Unknown tool {block.name}."
 
                 tool_results.append(
                     {
                         "type": "tool_result",
                         "tool_use_id": block.id,
                         "content": result,
+                        "is_error": is_error,
                     }
                 )
 
