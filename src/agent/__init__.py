@@ -6,29 +6,41 @@ dotenv.load_dotenv()
 MODEL = "claude-haiku-4-5"
 MAX_TOKENS = 1024
 
+TOOLS = []
+
 
 def read(filepath):
     from pathlib import Path
 
     f = Path(filepath)
-    if not f.exists() or not f.is_file():
-        return ""
+    try:
+        return f.read_text()
+    except Exception as e:
+        return f"Couldn't read the file because of this error: {e}"
 
-    return f.read_text()
 
-
-TOOL_INSTRUCTIONS = (
-    "If you need to read a file, write the message "
-    + "`tool_call: read('path/to/file')`."
-    + " Don't send anything else before or after the tool call."
-    + " As a response, you'll get the file contents."
+TOOLS.append(
+    {
+        "name": "read",
+        "description": "Reads the text contents of a file given its filepath.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "filepath": {
+                    "type": "string",
+                    "description": "The relative or absolute path of the file to read.",
+                }
+            },
+            "required": ["filepath"],
+        },
+    }
 )
 
 
 def main():
     client = Anthropic()
 
-    context = [{"role": "user", "content": TOOL_INSTRUCTIONS}]
+    context = []
     need_user_input = True
     while True:
         if need_user_input:
@@ -49,33 +61,12 @@ def main():
             messages=context,
             model=MODEL,
             max_tokens=MAX_TOKENS,
+            tools=TOOLS,
         )
 
         for block in response.content:
+            print(block)
             if block.type == "text":
                 context.append({"role": "assistant", "content": block.text})
-
-                if block.text.startswith("tool_call:"):
-                    tool_call = block.text.removeprefix("tool_call: ")
-
-                    if tool_call.startswith("read("):
-                        filepath = (
-                            tool_call.removeprefix("read(")
-                            .removesuffix(")")
-                            .strip("'\"")
-                        )
-                        result = read(filepath)
-                    else:
-                        print(f"Can't handle tool call {tool_call!r}.")
-                        continue
-
-                    context.append({"role": "user", "content": result})
-                    need_user_input = False
-
-                else:
-                    print(block.text)
-                    need_user_input = True
-
             else:
-                print(block)
                 raise RuntimeError(f"Can't handle block of type {block.type}.")
