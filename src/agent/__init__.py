@@ -12,7 +12,11 @@ TOOLS = [
     {
         "type": "text_editor_20250728",
         "name": "str_replace_based_edit_tool",
-    }
+    },
+    {
+        "type": "bash_20250124",
+        "name": "bash",
+    },
 ]
 
 

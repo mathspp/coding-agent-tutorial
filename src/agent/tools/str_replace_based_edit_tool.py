@@ -60,6 +60,7 @@ def create(input_dict):
 
 
 @only_within_cwd
+@make_path_backup
 def str_replace(input_dict):
     path = Path(input_dict["path"])
     old = input_dict["old_str"]
@@ -96,6 +97,7 @@ def view(input_dict):
 
 
 @only_within_cwd
+@make_path_backup
 def insert(input_dict):
     path = Path(input_dict["path"])
     insert_index = input_dict["insert_line"]
