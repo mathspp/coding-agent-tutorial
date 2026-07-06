@@ -5,6 +5,8 @@ import time
 
 
 class BashSession:
+    MAX_OUTPUT_LINES = 1000
+
     def __init__(self):
         self.process = subprocess.Popen(
             ["/bin/bash"],
@@ -25,6 +27,15 @@ class BashSession:
         for line in self.process.stdout:
             self.output_queue.put(line)
 
+    def _truncate_output(self, output):
+        if (total_len := len(output)) > self.MAX_OUTPUT_LINES:
+            output = output[: self.MAX_OUTPUT_LINES]
+            output.append(
+                f"(Showing {self.MAX_OUTPUT_LINES} of "
+                + f"{total_len} total lines for brevity.)\n"
+            )
+        return "".join(output)
+
     def run(self, command, timeout):
         self.process.stdin.write(command + "\n")
         self.process.stdin.write("echo __DONE__\n")
@@ -42,7 +53,7 @@ class BashSession:
             except queue.Empty:
                 return True, f"Command timed out after {timeout} seconds."
 
-        return False, "".join(output[:-1])
+        return False, self._truncate_output(output[:-1])
 
     def close(self):
         self.process.stdin.write("exit\n")
