@@ -5,8 +5,6 @@ import time
 
 
 class BashSession:
-    MAX_OUTPUT_LINES = 1000
-
     def __init__(self):
         self.process = subprocess.Popen(
             ["/bin/bash"],
@@ -27,15 +25,6 @@ class BashSession:
         for line in self.process.stdout:
             self.output_queue.put(line)
 
-    def _truncate_output(self, output):
-        if (total_len := len(output)) > self.MAX_OUTPUT_LINES:
-            output = output[: self.MAX_OUTPUT_LINES]
-            output.append(
-                f"(Showing {self.MAX_OUTPUT_LINES} of "
-                + f"{total_len} total lines for brevity.)\n"
-            )
-        return "".join(output)
-
     def run(self, command, timeout):
         self.process.stdin.write(command + "\n")
         self.process.stdin.write("echo __DONE__\n")
@@ -53,7 +42,7 @@ class BashSession:
             except queue.Empty:
                 return True, f"Command timed out after {timeout} seconds."
 
-        return False, self._truncate_output(output[:-1])
+        return False, output[:-1]
 
     def close(self):
         self.process.stdin.write("exit\n")
@@ -62,3 +51,52 @@ class BashSession:
         except subprocess.TimeoutExpired:
             self.process.terminate()
             self.process.wait()
+
+
+class BashToolManager:
+    MAX_OUTPUT_LINES = 1000
+
+    def __init__(self):
+        self.bash_session = None
+        self._approved_commands = set()
+
+    def _truncate_output(self, output):
+        if (total_len := len(output)) <= self.MAX_OUTPUT_LINES:
+            return "".join(output)
+
+        lines = output[: self.MAX_OUTPUT_LINES]
+        lines.append(
+            f"(Showing {self.MAX_OUTPUT_LINES} of "
+            + f"{total_len} total lines for brevity.)\n"
+        )
+        return "".join(lines)
+
+    def _get_approval(self, command):
+        if command in self._approved_commands:
+            return True
+
+        print(f"The agent wants to run the command {command!r}.")
+        print("Allow always (a), allow this time (y), or don't allow (n)?")
+        permission = input("(a/y/n) >>> ").strip().casefold()
+        if permission.startswith("a"):
+            self._approved_commands.add(command)
+            return True
+
+        return permission.startswith("y")
+
+    def run(self, command, timeout):
+        if self.bash_session is None:
+            self.bash_session = BashSession()
+        if not self._get_approval(command):
+            return True, "User didn't authorise running the command."
+        is_error, output_lines = self.bash_session.run(command, timeout)
+        return is_error, self._truncate_output(output_lines)
+
+    def restart(self):
+        if self.bash_session is not None:
+            self.close()
+        self.bash_session = BashSession()
+
+    def close(self):
+        if self.bash_session is not None:
+            self.bash_session.close()

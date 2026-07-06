@@ -1,4 +1,4 @@
-from .tools.bash import BashSession
+from .tools.bash import BashToolManager
 from .tools.str_replace_based_edit_tool import str_replace_based_edit_tool
 
 from anthropic import Anthropic
@@ -23,7 +23,7 @@ TOOLS = [
 
 def main():
     client = Anthropic()
-    bash_session = None
+    bash_tool_manager = BashToolManager()
 
     context = []
     need_user_input = True
@@ -62,16 +62,14 @@ def main():
                     is_error, result = str_replace_based_edit_tool(block.input)
 
                 elif block.name == "bash":
-                    if bash_session is None:
-                        bash_session = BashSession()
-
                     is_error, result = False, ""
                     if block.input.get("restart"):
-                        bash_session.close()
-                        bash_session = BashSession()
+                        bash_tool_manager.restart()
                         is_error, result = False, "Bash session restarted."
                     if block.input.get("command"):
-                        is_error, result = bash_session.run(block.input["command"], 10)
+                        is_error, result = bash_tool_manager.run(
+                            block.input["command"], 10
+                        )
 
                 else:
                     is_error, result = True, f"Unknown tool {block.name}."
