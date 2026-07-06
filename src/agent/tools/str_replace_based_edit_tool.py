@@ -11,7 +11,7 @@ def str_replace_based_edit_tool(input_dict):
         "create": create,
         "str_replace": str_replace,
         "view": view,
-        # "insert": insert,
+        "insert": insert,
     }
     function = command_functions.get(input_dict["command"])
     if function is None:
@@ -64,3 +64,14 @@ def view(input_dict):
         return False, "".join(lines[from_ - 1 : to_])
 
     return False, "\n".join(map(str, path.iterdir()))
+
+
+def insert(input_dict):
+    path = Path(input_dict["path"])
+    insert_index = input_dict["insert_line"]
+    text_lines = input_dict["insert_text"].splitlines(keepends=True)
+    file_lines = path.read_text().splitlines(keepends=True)
+
+    new_lines = file_lines[:insert_index] + text_lines + file_lines[insert_index:]
+    path.write_text("".join(new_lines))
+    return False, "Text successfully inserted."
