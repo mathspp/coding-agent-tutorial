@@ -6,6 +6,20 @@ Reference: https://platform.claude.com/docs/en/agents-and-tools/tool-use/text-ed
 from pathlib import Path
 
 
+def only_within_cwd(function):
+    def restricted_function(input_dict):
+        path = Path(input_dict["path"]).expanduser().resolve()
+        if Path().resolve() not in path.parents:
+            return (
+                True,
+                f"Can't access {path} because it's outside "
+                + "the current working directory.",
+            )
+        return function(input_dict)
+
+    return restricted_function
+
+
 def str_replace_based_edit_tool(input_dict):
     command_functions = {
         "create": create,
@@ -22,6 +36,7 @@ def str_replace_based_edit_tool(input_dict):
         return True, f"Command {input_dict['command']} failed with {e}."
 
 
+@only_within_cwd
 def create(input_dict):
     path = Path(input_dict["path"])
     if path.exists():
@@ -31,6 +46,7 @@ def create(input_dict):
     return False, "File created successfully."
 
 
+@only_within_cwd
 def str_replace(input_dict):
     path = Path(input_dict["path"])
     old = input_dict["old_str"]
@@ -66,6 +82,7 @@ def view(input_dict):
     return False, "\n".join(map(str, path.iterdir()))
 
 
+@only_within_cwd
 def insert(input_dict):
     path = Path(input_dict["path"])
     insert_index = input_dict["insert_line"]
