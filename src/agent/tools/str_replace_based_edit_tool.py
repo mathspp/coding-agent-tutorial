@@ -10,7 +10,7 @@ def str_replace_based_edit_tool(input_dict):
     command_functions = {
         "create": create,
         "str_replace": str_replace,
-        # "view": view,
+        "view": view,
         # "insert": insert,
     }
     function = command_functions.get(input_dict["command"])
@@ -49,3 +49,18 @@ def str_replace(input_dict):
     path.write_text(new_file_contents)
 
     return False, "Replacement successful."
+
+
+def view(input_dict):
+    path = Path(input_dict["path"])
+    if path.is_file():
+        content = path.read_text()
+        if "view_range" not in input_dict:
+            return False, content
+
+        from_, to_ = input_dict["view_range"]
+        to_ = None if to_ == -1 else to_
+        lines = content.splitlines(keepends=True)
+        return False, "".join(lines[from_ - 1 : to_])
+
+    return False, "\n".join(map(str, path.iterdir()))
