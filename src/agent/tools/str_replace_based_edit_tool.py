@@ -9,7 +9,7 @@ from pathlib import Path
 def str_replace_based_edit_tool(input_dict):
     command_functions = {
         "create": create,
-        # "str_replace": str_replace,
+        "str_replace": str_replace,
         # "view": view,
         # "insert": insert,
     }
@@ -29,3 +29,23 @@ def create(input_dict):
     content = input_dict["file_text"]
     path.write_text(content)
     return False, "File created successfully."
+
+
+def str_replace(input_dict):
+    path = Path(input_dict["path"])
+    old = input_dict["old_str"]
+    new = input_dict["new_str"]
+
+    file_contents = path.read_text()
+    count = file_contents.count(old)
+    if count != 1:
+        return (
+            True,
+            f"Replacement text shows up {count} times." + " No replacements were made.",
+        )
+    new_file_contents = file_contents.replace(old, new)
+    if new_file_contents == file_contents:
+        return True, "There was nothing to replace."
+    path.write_text(new_file_contents)
+
+    return False, "Replacement successful."
