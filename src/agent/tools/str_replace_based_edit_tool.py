@@ -3,7 +3,9 @@ Defines the text editor tool provided by Anthropic.
 Reference: https://platform.claude.com/docs/en/agents-and-tools/tool-use/text-editor-tool
 """
 
+import datetime as dt
 from pathlib import Path
+from shutil import copy2
 
 
 def only_within_cwd(function):
@@ -18,6 +20,17 @@ def only_within_cwd(function):
         return function(input_dict)
 
     return restricted_function
+
+
+def make_path_backup(function):
+    def wrapper(input_dict):
+        path = Path(input_dict["path"]).expanduser().resolve()
+        timestamp = dt.datetime.now().strftime("%y%m%d-%H%M%S")
+        backup_path = path.with_name(f"{path.name}.{timestamp}.backup")
+        copy2(path, backup_path)
+        return function(input_dict)
+
+    return wrapper
 
 
 def str_replace_based_edit_tool(input_dict):
