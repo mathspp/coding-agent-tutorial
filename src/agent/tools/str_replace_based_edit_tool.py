@@ -3,10 +3,12 @@ Defines the text editor tool provided by Anthropic.
 Reference: https://platform.claude.com/docs/en/agents-and-tools/tool-use/text-editor-tool
 """
 
+from pathlib import Path
+
 
 def str_replace_based_edit_tool(input_dict):
     command_functions = {
-        # "create": create,
+        "create": create,
         # "str_replace": str_replace,
         # "view": view,
         # "insert": insert,
@@ -18,3 +20,12 @@ def str_replace_based_edit_tool(input_dict):
         return function(input_dict)
     except Exception as e:
         return True, f"Command {input_dict['command']} failed with {e}."
+
+
+def create(input_dict):
+    path = Path(input_dict["path"])
+    if path.exists():
+        return True, f"File {path} already exists."
+    content = input_dict["file_text"]
+    path.write_text(content)
+    return False, "File created successfully."
